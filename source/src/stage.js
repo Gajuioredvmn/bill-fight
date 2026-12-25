@@ -1,0 +1,61 @@
+// 舞台：畫面、鏡頭、後製、道具、鈔票
+import * as T from 'three';
+import {load as loadChr,brush,LIT,time} from './chr.js'; import {Rig,v3} from './rig.js'; import {loadSet,ENV,envMat} from './env.js';
+export {v3,LIT,ENV,time}; export const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease={o:t=>1-(1-t)**3,i:t=>t*t*t,io:t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,b:t=>{const c=1.9;return 1+(c+1)*(t-1)**3+c*(t-1)**2},s:t=>t*t*(3-2*t)};
+export const S={w:1,h:1,q:1,t:0,shake:0,base:'a/',slow:1};
+const POST=`uniform sampler2D tx,uB;uniform vec2 uR;uniform float uT,uV,uFl,uMono,uSep,uDr,uDk,uPu,uHurt,uCine,uSp;uniform vec3 uFC;uniform vec2 uC,uSt;varying vec2 v;
+void main(){vec2 p=v,c=uC;vec2 d=p-c;
+ if(uDr>0.){p.x+=sin(p.y*7.+uT*1.7)*.010*uDr;p.y+=sin(p.x*6.+uT*1.3)*.007*uDr;}
+ vec3 o=texture2D(tx,p).rgb;
+ if(uPu>.001){for(int i=1;i<6;i++)o+=texture2D(tx,p-d*float(i)*.022*uPu).rgb;o/=6.;}
+ if(uDr>0.){float k=.030*uDr;vec3 q=texture2D(tx,p+vec2(k*sin(uT*1.1),k*.4*cos(uT*.9))).rgb;o=mix(o,q,.42*uDr);}
+ float g=dot(o,vec3(.3,.59,.11));
+ if(uMono>0.){float m=smoothstep(.22,.30,g)*.45+smoothstep(.45,.55,g)*.35+smoothstep(.70,.78,g)*.2;vec3 r=vec3(m)*vec3(.95,.97,1.05);r=mix(r,vec3(.80,.06,.12),smoothstep(.40,.50,o.r-max(o.g,o.b)));o=mix(o,r,uMono);}
+ if(uSep>0.){vec3 r=vec3(g)*vec3(1.10,.92,.68)+vec3(.10,.06,.02);r=mix(r,vec3(1.,.93,.78),smoothstep(.25,.62,length(d*vec2(1.,uR.y/uR.x*.72)))*.75);o=mix(o,r,uSep);}
+ float ist=step(uSt.x,v.y)*step(v.y,uSt.y);o*=1.-uDk*.90*(1.-ist);
+ float vg=smoothstep(.35,.95,length((v-.5)*vec2(1.05,1.15)))*(1.-ist);o=mix(o,o*vec3(.46,.30,.40),vg*uV);
+ float gr=texture2D(uB,v*uR/420.).r-.5;o*=1.+gr*.10;
+ if(uSp>0.){vec2 e=(v-uC)*vec2(uR.x/uR.y,1.);float a=atan(e.y,e.x),r=length(e);float n=texture2D(uB,vec2(a*2.2,floor(uT*18.)*.137)).r;o=mix(o,vec3(1.,.95,.82),smoothstep(.56,.70,n+r*.22)*smoothstep(.20,.52,r)*uSp);}
+ o=mix(o,vec3(.62,.02,.05),uHurt*smoothstep(.25,.85,length(v-.5)));
+ o=mix(o,uFC,uFl);float cb=uCine*.115;o*=step(cb,v.y)*step(v.y,1.-cb);
+ gl_FragColor=vec4(o,1.);}`;
+export const PO={uT:{value:0},uV:{value:.75},uFl:{value:0},uFC:{value:new T.Color(1,.97,.88)},uMono:{value:0},uSep:{value:0},uDr:{value:0},uDk:{value:0},uPu:{value:0},uHurt:{value:0},uCine:{value:0},uSp:{value:0},uC:{value:new T.Vector2(.5,.5)},uR:{value:new T.Vector2(1,1)},uSt:{value:new T.Vector2(2,2)},tx:{value:null},uB:brush};
+let R,sc,cam,cam2,rt,ps,pc,pm;
+export function init(cv){R=S.R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:!!window.__shot});R.outputColorSpace=T.LinearSRGBColorSpace;R.autoClear=false;R.debug.checkShaderErrors=!!window.__shot;sc=S.sc=new T.Scene();cam=S.cam=new T.PerspectiveCamera(60,1,.03,30);cam2=S.cam2=new T.PerspectiveCamera(14,1,.03,30);ps=new T.Scene();pc=new T.OrthographicCamera(-1,1,1,-1,0,1);pm=new T.ShaderMaterial({vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:POST,uniforms:PO,depthTest:false,depthWrite:false});ps.add(new T.Mesh(new T.PlaneGeometry(2,2),pm));resize()}
+export function resize(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2.2)*S.q;S.w=w;S.h=h;R.setPixelRatio(d);R.setSize(w,h,false);rt?.dispose();rt=S.rt=new T.WebGLRenderTarget(Math.round(w*d),Math.round(h*d),{samples:window.__shot?(window.__aa||0):4,type:T.UnsignedByteType});PO.tx.value=rt.texture;PO.uR.value.set(w,h);S.asp=w/h}
+// 鏡頭：基本位置＋目標＋震動
+export const BASE={p:v3(0,.50,.90),l:v3(0,.17,-.20),f:60};export const LAND={p:v3(0,.475,.93),l:v3(0,.185,-.2),f:43};
+export const C={p:BASE.p.clone(),l:BASE.l.clone(),f:60,tp:BASE.p.clone(),tl:BASE.l.clone(),tf:60,k:5,roll:0,troll:0,punch:0,cut:null,sway:1};
+export function base(){return S.asp>1.05?LAND:S.asp>.62?{p:BASE.p,l:BASE.l,f:mix(60,50,clamp((S.asp-.62)/.4))}:BASE}
+export function camTo(p,l,f,k=5,roll=0){const b=base();C.tp.copy(p||b.p);C.tl.copy(l||b.l);C.tf=f||b.f;if(p&&f&&S.asp>1.05)C.tf=f*.74;C.k=k;C.troll=roll}
+export function camCut(p,l,f,roll=0){camTo(p,l,f,5,roll);C.p.copy(C.tp);C.l.copy(C.tl);C.f=C.tf;C.roll=roll}
+export function shake(a){S.shake=Math.min(1,Math.max(S.shake,a))}
+export function camUp(dt){const k=1-Math.exp(-C.k*dt);C.p.lerp(C.tp,k);C.l.lerp(C.tl,k);C.f+=(C.tf-C.f)*k;C.roll+=(C.troll-C.roll)*k;C.punch*=Math.exp(-9*dt);S.shake=Math.max(0,S.shake-dt*2.1);const s=S.shake**2*.040,t=S.t;cam.position.copy(C.p).add(_a.set(Math.sin(t*61)*s+Math.sin(t*.7)*.0035*C.sway,Math.sin(t*73+1)*s+Math.sin(t*.9+2)*.0030*C.sway,Math.sin(t*50)*s*.4));_b.copy(C.l).add(_a.set(Math.sin(t*57+3)*s,Math.sin(t*67+4)*s,0));cam.up.set(Math.sin(C.roll+Math.sin(t*49)*s*.9),Math.cos(C.roll),0);cam.lookAt(_b);cam.fov=C.f*(1-C.punch*.16);cam.aspect=S.asp;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
+const _a=v3(),_b=v3(),_m=new T.Matrix4(),_q=new T.Quaternion();
+export function proj(p){_a.copy(p).project(cam);return{x:(_a.x*.5+.5)*S.w,y:(-_a.y*.5+.5)*S.h,z:_a.z}}
+export function render(dt){S.t+=dt;time.value=S.t;PO.uT.value=S.t;camUp(dt);R.setRenderTarget(rt);R.setClearColor(S.bg||'#1a0e14',1);R.clear();R.render(sc,cam);PO.uSt.value.set(2,2);if(S.strip){const s=S.strip;PO.uSt.value.set(1-s.y-s.h,1-s.y);const W=rt.width,H=rt.height,y=Math.round(H*(1-s.y-s.h)),h=Math.round(H*s.h);cam2.position.copy(s.p);cam2.up.set(0,1,0);cam2.lookAt(s.l);cam2.fov=s.f;cam2.aspect=W/h;cam2.updateProjectionMatrix();rt.scissor.set(0,y,W,h);rt.viewport.set(0,y,W,h);rt.scissorTest=true;R.setRenderTarget(rt);R.setClearColor(s.bg||'#120a10',1);R.clear();for(const o of s.hide||[])o.visible=false;R.render(sc,cam2);for(const o of s.hide||[])o.visible=true;rt.scissorTest=false;rt.scissor.set(0,0,W,rt.height);rt.viewport.set(0,0,W,rt.height)}R.setRenderTarget(null);R.render(ps,pc)}
+// ---- 載入 ----
+const cache={};export const chr=n=>cache[n]||(cache[n]=loadChr(n,S.base));export const set=n=>cache[n]||(cache[n]=loadSet(n,{},S.base));export const inCache=n=>cache[n];
+export function free(o){if(!o)return;const g=new Set();if(o.mesh){g.add(o.mesh.geometry);o.mat.uniforms.map.value.dispose();o.mat.dispose();o.mat.ink.dispose();o.sk?.dispose?.()}else if(o.mat){o.tx.dispose();o.mat.dispose();o.mat.ink.dispose();g.add(o.root.geo);for(const k in o.sub)g.add(o.sub[k].geo)}for(const q of g)q?.dispose()}
+// 用不到的人和場地從記憶體拿掉
+export function evict(keep){for(const k in cache)if(!keep.includes(k)){const p=cache[k];delete cache[k];p.then(free).catch(()=>{})}}
+export const PR={};export async function loadProps(){const p=await loadSet('props',{live:1,ink:.0034},S.base);PR.set=p;PR.mat=p.mat;for(const k in p.sub)PR[k]=p.sub[k].geo}
+export function prop(n){if(n==='phoneS'||n==='phoneP'){const g=prop('phone');const q=new T.Mesh(PR[n],PR.mat);q.frustumCulled=false;g.add(q);g.name=n;return g}const g=new T.Group(),a=new T.Mesh(PR[n],PR.mat),b=new T.Mesh(PR[n],PR.mat.ink);a.frustumCulled=b.frustumCulled=false;b.renderOrder=-1;g.add(a,b);g.name=n;return g}
+export async function loadBrush(){brush.value=await new T.TextureLoader().loadAsync(S.base+'brush.png');brush.value.wrapS=brush.value.wrapT=T.RepeatWrapping}
+// ---- 飛鈔 ----
+const BV=`attribute vec3 iP;attribute vec4 iQ,iE;varying vec2 vU;varying float vL;vec3 rq(vec3 p,vec4 q){return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);}void main(){vec3 p=position*iE.x;p.z+=(p.x*p.x*iE.y+p.y*p.x*iE.z)*5.;vec3 w=rq(p,iQ)+iP;vec3 n=rq(normalize(vec3(-p.x*iE.y*10.,-p.x*iE.z*5.,1.)),iQ);vL=dot(n,normalize(vec3(-.45,.75,.62)));vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
+const BF=`uniform sampler2D map;uniform float uD;varying vec2 vU;varying float vL;void main(){vec3 c=texture2D(map,vU).rgb;float l=abs(vL);c*=mix(vec3(.56,.44,.60),vec3(1.12,1.05,.94),smoothstep(.30,.42,l)*.55+smoothstep(.62,.74,l)*.45)*uD;gl_FragColor=vec4(mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(vec3(.0031308),c)),1.);}`;
+export class Bills{constructor(kind,n=90){this.n=n;this.a=[];const g0=PR[kind],ix=g0.index.array,g=new T.InstancedBufferGeometry();const map=new Map(),P=[],U=[],I=[];for(const i of ix){let j=map.get(i);if(j===undefined){j=P.length/3;map.set(i,j);P.push(g0.attributes.position.getX(i),g0.attributes.position.getY(i),0);U.push(g0.attributes.uv.getX(i),g0.attributes.uv.getY(i))}I.push(j)}
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);this.iP=new T.InstancedBufferAttribute(new Float32Array(n*3),3);this.iQ=new T.InstancedBufferAttribute(new Float32Array(n*4),4);this.iE=new T.InstancedBufferAttribute(new Float32Array(n*4),4);for(const k of['iP','iQ','iE']){this[k].setUsage(T.DynamicDrawUsage);g.setAttribute(k,this[k])}g.instanceCount=0;this.m=new T.Mesh(g,new T.ShaderMaterial({vertexShader:BV,fragmentShader:BF,uniforms:{map:PR.mat.uniforms.map,uD:{value:1}},side:T.DoubleSide}));this.m.frustumCulled=false;this.g=g;S.sc.add(this.m)}
+ add(p,v,o={}){if(this.a.length>=this.n)this.a.splice(this.a.findIndex(x=>!x.keep),1);const b={p:p.clone(),v:v.clone(),q:o.q?o.q.clone():new T.Quaternion().setFromEuler(new T.Euler(Math.random()*6,Math.random()*6,Math.random()*6)),w:v3((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*12),t:0,life:o.life||2.4+Math.random(),s:o.s||1,b1:(Math.random()-.5)*.9,b2:(Math.random()-.5)*.5,keep:o.keep,lay:o.lay,grav:o.grav??1,ph:Math.random()*6};if(o.keep){b.w.set(0,0,0);b.b1=.10+Math.random()*.25;b.b2=(Math.random()-.5)*.15}this.a.push(b);return b}
+ update(dt){const a=this.a;for(let i=a.length-1;i>=0;i--){const b=a[i];b.t+=dt;if(b.to){b.k=Math.min(1,(b.k||0)+dt/b.dur);const e=ease.o(b.k);b.p.lerpVectors(b.fr,b.to,e);b.p.y+=Math.sin(b.k*Math.PI)*(b.arc||0);b.q.slerpQuaternions(b.q0,b.q1,e);if(b.k>=1)b.to=null;continue}if(b.keep)continue;const dr=Math.exp(-(1.5+(b.t>.25?1.9:0))*dt);b.v.multiplyScalar(dr);b.v.y-=(b.t>.25?1.5:2.6)*b.grav*dt;b.v.x+=Math.sin(b.t*7+b.ph)*.55*dt;b.p.addScaledVector(b.v,dt);if(!b.gr){const w=Math.exp(-.8*dt);b.w.multiplyScalar(w);_q.set(b.w.x*dt*.5,b.w.y*dt*.5,b.w.z*dt*.5,1).normalize();b.q.premultiply(_q)}if(b.p.y<.006&&b.v.y<0&&inTb(b.p.x,b.p.z,-.04)&&!b.gr&&b.p.y>-.06){b.gr=1;b.p.y=.004+Math.random()*.004;b.v.set(0,0,0);b.grav=0;b.life=Math.min(b.life,b.t+1.4);b.q1=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,Math.random()*6));}if(b.gr)b.q.slerp(b.q1,1-Math.exp(-14*dt));if(b.t>b.life){b.s-=dt*4;if(b.s<=0)a.splice(i,1)}}
+  const n=a.length;for(let i=0;i<n;i++){const b=a[i];this.iP.setXYZ(i,b.p.x,b.p.y,b.p.z);this.iQ.setXYZW(i,b.q.x,b.q.y,b.q.z,b.q.w);const f=b.gr||b.keep?.35:1;this.iE.setXYZW(i,this.hk&&(b.keep||b.gr)?0:Math.max(0,b.s),b.b1*f+(b.keep||b.gr?0:Math.sin(b.t*9+b.ph)*.5),b.b2*f,0)}this.g.instanceCount=n;this.iP.needsUpdate=this.iQ.needsUpdate=this.iE.needsUpdate=true}
+ clear(){this.a.length=0;this.g.instanceCount=0}}
+// ---- 手的影子 ----
+export function blob(){if(!S.blobT){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'rgba(40,14,34,.62)');g.addColorStop(.55,'rgba(40,14,34,.40)');g.addColorStop(1,'rgba(40,14,34,0)');x.fillStyle=g;x.fillRect(0,0,64,64);S.blobT=new T.CanvasTexture(c)}const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:S.blobT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-Math.PI/2;m.renderOrder=2;m.frustumCulled=false;return m}
+// 主桌：圓角長桌（和 art/sets.py 的 TB 一樣）。遠邊 z=-.175
+export const TB={cz:.2725,b:.4475,a:.70,n:3.5};export const inTb=(x,z,m=0)=>Math.pow(Math.abs(x)/(TB.a+m),TB.n)+Math.pow(Math.abs(z-TB.cz)/(TB.b+m),TB.n)<1;
+// 桌上這個點有多高：桌面 0、轉盤、托盤邊
+export const SURF={sus:0,tray:null};export function topAt(x,z){if(!inTb(x,z))return -9;let y=0;if(SURF.sus&&Math.hypot(x,z-.12)<.27)y=.022;const t=SURF.tray;if(t&&t.visible&&Math.hypot(x-t.position.x,z-t.position.z)<.113*t.scale.x)y=t.position.y+.019*t.scale.x;if(SURF.items)for(const q of SURF.items)if(Math.hypot(x-q.x,z-q.z)<q.r*.84)y=Math.max(y,q.h||.052);return y}
+export function setBlob(m,p,sx=.13,sz=.15,floor=.0025){const h=Math.max(0,p.y);m.visible=p.y>-.02&&inTb(p.x,p.z,-.035);m.position.set(p.x+h*.22,floor,p.z-h*.12);m.scale.set(sx*(1+h*1.6),sz*(1+h*1.6),1);m.material.opacity=clamp(1.05-h*2.6,0,1)}
+export {T,Rig};

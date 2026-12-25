@@ -1,0 +1,13 @@
+{
+  "name": "bill-fight",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs src/app.js ../g.js && cp src/ui.css src/index.html ../"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "three": "^0.188.0"
+  }
+}

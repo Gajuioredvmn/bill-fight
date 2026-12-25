@@ -1,0 +1,1 @@
+import {build} from 'esbuild'; const r=await build({entryPoints:[process.argv[2]||'src/main.js'],bundle:true,format:'iife',outfile:process.argv[3]||'dist/g.js',minify:process.argv[4]!=='dev',target:'es2020',loader:{'.json':'json'},metafile:true,legalComments:'none'}); console.log(Object.values(r.metafile.outputs)[0].bytes/1024|0,'KB');

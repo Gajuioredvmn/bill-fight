@@ -1,0 +1,5 @@
+from clip import *
+L=Lab(quiet=True); L.ev(JS); L.open(0)
+for id in 'ade qi yi jiu lin hao bo ma nv kid small'.split():
+    print(L.ev('''async id=>{await put_(id,{pos:[0,0,0]});const a=window.actors[window.actors.length-1];a.r.lean.set(0,0,0);a.r.body();a.root.position.set(0,0,0);a.root.updateMatrixWorld(true);const bn=a.c.H.bones,m=a.c.mesh,g=m.geometry,n=g.attributes.position.count,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,v=new St.T.Vector3();let P=[];for(let i=0;i<n;i++){let b=0,w=0;for(let k=0;k<4;k++)if(sw.getComponent(i,k)>w){w=sw.getComponent(i,k);b=si.getComponent(i,k)}if(/arm|wrist|finger|clav|metac/.test(bn[b]))continue;m.getVertexPosition(i,v);P.push([v.x,v.y,v.z])}const ly=Math.min(...P.map(p=>p[1]));const R=(a,b)=>{const q=P.filter(p=>p[1]>=a&&p[1]<b);return[Math.min(...q.map(p=>p[0])),Math.max(...q.map(p=>p[0])),Math.min(...q.map(p=>p[2])),Math.max(...q.map(p=>p[2]))].map(v=>+v.toFixed(3))};return id+' ly '+ly.toFixed(3)+' '+JSON.stringify(R(ly,ly+.03))+JSON.stringify(R(ly+.05,ly+.09))}''',id))
+L.close()
