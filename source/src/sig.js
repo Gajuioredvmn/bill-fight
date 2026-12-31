@@ -27,6 +27,25 @@ export const EMO={
  glare:{f:{browDown:1.1,squint:.55,press:.8},h:[.12,0,0],q:1.05},
  twitch:{f:{browL:1.2,wide:.35,press:.7},h:[0,0,0],w:t=>[0,0,S_(t*50)*.010]},
  melt:{f:{smile:1.1,browSad:.6,squint:.5},h:[.04,0,.12]},
+ // 講話時用的（跟著台詞的情緒走；g＝會動的臉）
+ beam:{f:{smile:1.1,teeth:.5,browUp:.7},h:[-.04,0,.06],q:1.02},
+ hearty:{f:{smile:1.15,teeth:.8,browUp:.6,squint:.35},h:[-.10,0,.05],w:t=>[S_(t*9)*.035,0,S_(t*4.5)*.05],q:1.03},
+ tease:{f:{smile:.85,squint:.4},g:t=>({browL:.5+.7*abs(S_(t*7)),browUp:.35*abs(S_(t*7))}),h:[.0,-.10,-.12]},
+ scold:{f:{browDown:1.15,sneer:.5,teeth:.55,wide:.15},h:[.10,0,0],w:t=>[abs(S_(t*8))*.07,0,S_(t*4)*.03],q:1.05},
+ plead:{f:{browSad:1.3,wide:.55,frown:.55,oo:.25},h:[.10,0,-.14],w:t=>[0,S_(t*3)*.05,0],look:()=>[0,-.05]},
+ awk:{f:{smile:.7,teeth:.9,browSad:.9,squint:.15},h:[.04,.10,.10],look:t=>[S_(t*6)>0?.38:-.25,.0]},
+ sigh:{f:{blinkL:.42,blinkR:.42,browSad:.6,frown:.35},g:t=>({puff:t<.35?.9:0,oo:t>=.35&&t<.8?.5:0}),h:[.10,0,.08]},
+ puzz:{f:{browL:1.3,squint:.25,frown:.25,oo:.2},h:[.0,.06,.20],look:t=>[S_(t*2.6)*.25,-.12]},
+ think2:{f:{browL:.8,press:.5,squint:.35},h:[-.06,.10,.06],look:t=>[.25+.1*S_(t*3),-.24]},
+ gossip:{f:{smile:.6,browL:.9,squint:.35,oo:.2},h:[.10,.14,.08],look:t=>[t%1.2<.45?.42:0,.02]},
+ shy:{f:{smile:.75,browSad:.9,squint:.35},h:[.14,.14,.10],look:t=>[t%1.6<1?.32:-.02,t%1.6<1?.24:.04]},
+ away:{f:{smile:.55,browSad:.5,squint:.15},h:[-.06,.16,.05],look:()=>[.34,-.18]},
+ firm:{f:{browDown:.45,press:.25,wide:.2,browL:.25},h:[.05,0,0],q:1.02},
+ cool:{f:{squint:.28,browL:.35,press:.2},h:[-.04,-.05,.05]},
+ press:{f:{press:1.1,puff:.6,browUp:.5,squint:.4},h:[.06,.08,0],w:t=>[S_(t*30)*.012,0,0]},
+ ouch2:{f:{squint:.9,browSad:1.1,teeth:1,blinkR:.55,frown:.4},h:[.04,.10,.14],w:t=>[0,S_(t*26)*.05*Math.exp(-t*2),0],q:.97},
+ doze:{f:{blinkL:.82,blinkR:.88,smile:.35,oo:.1},h:[.16,0,.14],w:t=>[S_(t*2)*.06,0,S_(t*1.3)*.06]},
+ sneeze:{f:{},g:t=>t<.18?{browUp:1,open:.5,blinkL:.6,blinkR:.6,sneer:.8}:{blinkL:1,blinkR:1,browDown:1,oo:.9,teeth:.4},h:[0,0,0],w:t=>[t<.18?-.18:.24*Math.exp(-(t-.18)*3),0,0]},
  yellhappy:{f:{open:1,teeth:.7,browUp:1,wide:.5,smile:.6},h:[-.08,0,0],q:1.06},yell:{f:{open:1.05,teeth:.8,browDown:1,wide:.35},h:[.06,0,0],q:1.06}};
 // 每個人會用的臉：u 他佔上風、m 平常、d 他快輸了、x 被你拆招（愈後面愈激動）、o 得手
 export const REP={

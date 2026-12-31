@@ -41,7 +41,8 @@ def dist(a,b):
         p,d[0]=d[0],i
         for j,y in enumerate(b,1): p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
     return d[-1]
-def per(t,h): a,b=soft(py(t,False)),soft(py(h,False)); return dist(a,b)/max(1,len(a))
+def per(t,h):
+    t=t.replace('嬤','罵'); a,b=soft(py(t,False)),soft(py(h,False)); return dist(a,b)/max(1,len(a))
 def f0(w,sr):
     import pyworld as pw; x=to16(w,sr).astype('float64'); f,t=pw.harvest(x,16000,f0_floor=55,f0_ceil=560,frame_period=10); return f
 def meas(w,sr):
@@ -52,5 +53,5 @@ def meas(w,sr):
 from opencc import OpenCC
 T2S=OpenCC('t2s').convert
 def spoken(t):
-    for a,b in (('滷','魯'),('檯','台'),('牠','它'),('祂','他'),('喔','哦')): t=t.replace(a,b)
+    for a,b in (('嬤','罵'),('捏','ㄋㄟ') if 0 else ('嬤','罵'),('滷','魯'),('檯','台'),('牠','它'),('祂','他'),('喔','哦')): t=t.replace(a,b)
     return T2S(t)

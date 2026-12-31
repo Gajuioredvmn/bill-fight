@@ -57,7 +57,7 @@ const FREEZE=[a=>{for(const s of['L','R'])loc(a,s,[.25,.78,.02],[-.05,1,.0],[-.2
  a=>{for(const s of['L','R'])loc(a,s,[.40,.36,.06],[.85,.25,.25],[0,-1,0],'open',[.5,-.6,-.4]);a.tl.set(.05,0,.16);a.th.set(0,0,-.14);a.face('shock',.7);a.face({smile:.5})},
  a=>{hang(a,'L');loc(a,'R',[.23,.60,.12],[-.40,.90,.0],[-.8,0,-.5],'relax',[1,-.2,.1]);a.tk[1]=-.3;a.th.set(-.10,0,.12);a.face('kiss',.7)}];
 export async function sneak(p,o={}){const V=p.V,a=V.a,m=V.m,ez=p.ez*(o.ez||1),NB=o.n||3,mode=o.mode||'',val=o.val||500;V.tray.visible=true;p.cnt=p.cnt||0;p.grd=0;const tot=o.total||4650;
- let down=0,dt_=0,s=0,mv=0,wt=1.1,got=0,md=0,step=0,cnt=0,b=0,bt=0,show=0,busy=0,fz=0,up=9,sis=null,sm=0,sw=1.2,sp=0,ss=0,talk=2,peek=0;const Tb=.31*Math.sqrt(ez);const tea=mode==='bare'?p.prop('tea',[-.17,0,.27]):null;let tw=0;
+ let down=0,dt_=0,s=0,mv=0,wt=1.1,got=0,md=0,step=0,cnt=0,b=0,bt=0,show=0,busy=0,fz=0,up=9,sis=null,sm=0,sw=1.2,sp=0,ss=0,talk=2,peek=0;const Tb=.31*Math.sqrt(ez);const tea=mode==='bare'?p.prop('tea',[.145,0,-.045]):null;let tw=0;
  if(mode==='sis'){sis=V.pals?.[0];if(sis){V.dec=sis;sis.show(true);sis.pos.set(.41,-.155,-.92);sis.tp.copy(sis.pos);sis.yaw=sis.tyaw=-.35;sis.over=A_=>{loc(A_,'L',[.20,.66+Math.sin(A_.t*9)*.02,.12],[Math.sin(A_.t*9)*.3,1,.1],[0,-.1,1],'open',[1,-.4,0]);hang(A_,'R');A_.face('happy');A_.th.set(0,0,Math.sin(A_.t*3)*.08)};sis.snapN=1;sis.update(1e-4,{E:{st:'act',t:0,dur:1},As:[]})}}
  const stand=()=>{const [x,z]=at_(s);return s<.02?[0,a.st.y,-.34]:[x,mix(a.st.y,-.155,clamp(s/.35)),z]};
  p.act((A_,t)=>{const [x,y,z]=stand();A_.pk=40;A_.tp.set(x,y,z);if(s<.02){A_.tyaw=0;(ACT[['laugh','fan','gossip','hair'][(p.time/3.1|0)%4]])(A_,p.time%3.1,(p.time%3.1)/3.1);return}

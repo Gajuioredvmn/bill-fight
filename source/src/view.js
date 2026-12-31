@@ -128,11 +128,11 @@ export class View{
   if(ld>0&&f&&f.update)f.update(ld);if(!this.a)return;const a=this.a,m=this.m;f=f||this.stub;
   const h=f.hold;if(h&&h.on&&f.As.some(x=>x.type==='H')&&m.mode==='rest')m.mode='brace';else if(m.mode==='brace'&&(!h||!h.on))m.mode='rest';m.strain=f.As?.some(x=>x.ph==='push');if(f.E.st==='sp'&&f.E.sp==='cry'&&h?.on)m.mode='hold';else if(m.mode==='hold')m.mode='rest';
   if(this.f?.M?.k==='caught'&&this.caught>0){this.caught-=dt}
-  a.amp=A.amp('foe');if(ld>0)a.update(ld,f);m.foe=a;m.update(rdt);
+  a.amp=A.amp('foe');a.sp=A.now('foe');if(ld>0)a.update(ld,f);m.foe=a;m.update(rdt);
   // 工讀生
-  if(this.k){const k=this.k;k.amp=A.amp('kid');k.wince=Math.max(0,(k.wince||0)-rdt);k.serve=Math.max(0,(k.serve||0)-rdt);k.over=KID;k.fs=f;k.update(rdt,{E:{st:'act',t:S.t,dur:1},As:[]})}
+  if(this.k){const k=this.k;k.amp=A.amp('kid');k.sp=A.now('kid');k.wince=Math.max(0,(k.wince||0)-rdt);k.serve=Math.max(0,(k.serve||0)-rdt);k.over=KID;k.fs=f;k.update(rdt,{E:{st:'act',t:S.t,dur:1},As:[]})}
   // 姊妹
-  for(const [i,p] of (this.pals||[]).entries()){if(!p.g.visible||p===this.dec)continue;const at=(f.As||[]).filter(x=>x.pal&&(x.side==='L')===(i===0));p.over=at.length?null:PALIDLE;const q=at[0];p.update(ld||1e-4,{E:{st:'pat',t:0,dur:1},As:q?[{...q,pal:0,palW:1,side:i===0?'L':'R',type:i===0?'L':'R'}]:[]});if(p.sun)this.wear(p,p.sun);if(!(f.E.st==='pat'&&f.po?.pal)&&!at.length){p.tp.y=-1.05;if(p.pos.y<-.92)p.show(false)}}
+  for(const [i,p] of (this.pals||[]).entries()){if(!p.g.visible||p===this.dec)continue;const at=(f.As||[]).filter(x=>x.pal&&(x.side==='L')===(i===0));p.over=at.length?null:PALIDLE;const q=at[0],w_=A.now('pal');p.sp=w_&&((w_.d*50|0)&1)===i?w_:null;p.amp=p.sp?A.amp('pal'):0;p.update(ld||1e-4,{E:{st:'pat',t:0,dur:1},As:q?[{...q,pal:0,palW:1,side:i===0?'L':'R',type:i===0?'L':'R'}]:[]});if(p.sun)this.wear(p,p.sun);if(!(f.E.st==='pat'&&f.po?.pal)&&!at.length){p.tp.y=-1.05;if(p.pos.y<-.92)p.show(false)}}
   // 盤子（豪哥轉盤）
   this.bB.hk=this.bR.hk=!this.tray.visible;const sp=f.E.st==='sp'?f.S:null;if(f.E.sp==='spin'){const th=sp.t/sp.T*Math.PI*2,r=.145;this.tray.position.set(Math.sin(th)*r,this.ty,.12+Math.cos(th)*r);this.sw=1}else if(this.sw){this.tray.position.lerp(this.wv.set(0,this.ty,.10),1-Math.exp(-8*rdt));if(this.tray.position.distanceTo(this.wv)<.002)this.sw=0}for(const b of[this.bB,this.bR])for(const q of b.a)if(q.keep&&q.off){q.p.x=this.tray.position.x+q.off[0];q.p.z=this.tray.position.z+q.off[1]}
   // 桌上的菜（老闆娘招待）

@@ -1,6 +1,6 @@
 # 收音後製：剪頭尾、等化、壓縮、拉齊音量、一點點空間，打包成每人一檔
 import sys,os,json,subprocess,numpy as np,soundfile as sf,scipy.signal as ss
-sys.path.insert(0,'/home/claude/w/voice'); from lines import load
+sys.path.insert(0,'/home/claude/w/voice'); from lines import load; from emo import emo,vis
 O='/home/claude/vo/out/'; D='/home/claude/w/dist/a/'; SR=32000
 SEMI=dict(hao=-1.6,bo=-.8,small=.0); ROOM=dict(nar=(.9,.16),bo=(.5,.08)); LV=dict(nar=-17.5,crowd=-19,kid=-19.5,bo=-18)
 def sos(k,f,o=2): return ss.butter(o,f/(SR/2),k,output='sos')
@@ -26,10 +26,10 @@ if __name__=='__main__':
             if not T: miss+=1; continue
             q=min(T,key=lambda z:z['s']); 
             if q['s']>2.4: bad.append((x['id'],q['s'],x['text'],q['h']))
-            w=fin(O+q['f'],q,who); M[who].setdefault(x['key'],[]).append([round(p,3),round(len(w)/SR,3),x['text'].strip()]); g=np.zeros(int(.16*SR)); out+=[w,g]; p+=(len(w)+len(g))/SR
+            w=fin(O+q['f'],q,who); M[who].setdefault(x['key'],[]).append([round(p,3),round(len(w)/SR,3),x['text'].strip(),emo(x),vis(x['text'])]); g=np.zeros(int(.16*SR)); out+=[w,g]; p+=(len(w)+len(g))/SR
         for x in X:
             if x['key'] not in M[who]: M[who][x['key']]=[]
-            if not M[who][x['key']] or M[who][x['key']][0][0]<0: M[who][x['key']].append([-1,round(max(.8,len(x['text'])*.2),2),x['text'].strip()])
+            if not M[who][x['key']] or M[who][x['key']][0][0]<0: M[who][x['key']].append([-1,round(max(.8,len(x['text'])*.2),2),x['text'].strip(),emo(x),vis(x['text'])])
         if len(out)>1: y=np.concatenate(out); sf.write('/tmp/v.wav',y.astype('f4'),SR); subprocess.run(['ffmpeg','-y','-loglevel','error','-i','/tmp/v.wav','-ac','1','-ar','32000','-b:a','48k',D+'v_%s.mp3'%who],check=True)
         elif os.path.exists(D+'v_%s.mp3'%who): os.remove(D+'v_%s.mp3'%who)
         print(who,len(out)//2,'/',len(X),'句',round(p),'秒',os.path.getsize(D+'v_%s.mp3'%who)//1024 if os.path.exists(D+'v_%s.mp3'%who) else 0,'KB')
