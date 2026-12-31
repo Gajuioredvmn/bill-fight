@@ -53,7 +53,7 @@ def P_(f): D[f.__name__]=f; return f
 @P_
 def ade():
     im=grad('#f7b52e','#e8641c',1); im=rays(im,430,430,18,'#ffe07a',.75,0,.5); im=disc_(im,430,400,330,'#fff0b8','#ffd25a',3); im=char(im,'p_ade',1.10,10,40); im=oilf(im)
-    im=title(im,[('嘴上',235,860,212,0),('說說',610,1050,212,0)]); im=small_(im,'他說，他有要付。',430,96,56,ang=2,bg='strokeR'); return im
+    im=title(im,[('打腫',235,860,212,0),('臉',640,1050,250,0)]); im=small_(im,'皮夾空了，也要付。',430,96,56,ang=2,bg='strokeR'); return im
 @P_
 def qi():
     im=grad('#38c4d4','#ff7fb4',2); 
