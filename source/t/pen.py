@@ -2,9 +2,9 @@
 import base64,numpy as np,igl,re
 DUMP=r'''()=>{const V=T_.G.V,T=T_.St.T;if(!V||!V.a)return null;const v=new T.Vector3(),out={ch:{},pr:[]};const b64=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
  const chr=(A,k)=>{if(!A||!A.c)return;let vis=1;for(let o=A.root;o;o=o.parent)if(!o.visible)vis=0;if(!vis)return;const m=A.c.mesh,g=m.geometry,n=g.attributes.position.count;A.root.updateMatrixWorld(true);window.__sent=window.__sent||{};const id=A.c.name;const P=new Float32Array(n*3);for(let i=0;i<n;i++){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z}const o={id,P:b64(P)};if(!__sent[id]){__sent[id]=1;const si=g.attributes.skinIndex,sw=g.attributes.skinWeight,D=new Uint8Array(n);for(let i=0;i<n;i++){let b=0,w=0;for(let q=0;q<4;q++)if(sw.getComponent(i,q)>w){w=sw.getComponent(i,q);b=si.getComponent(i,q)}D[i]=b}o.D=b64(D);o.I=b64(new Uint32Array(g.index.array));o.bones=A.c.H.bones}out.ch[k]=o};
- chr(V.a,'他');chr(V.m,'我');
+ chr(V.a,'他');chr(V.m,'我');if(V.k&&V.k.g.visible)chr(V.k,'工');(V.pals||[]).forEach((p,i)=>{if(p.g.visible)chr(p,'甲乙'[i])});
  const prop=(q,nm)=>{let vis=1;for(let o=q;o;o=o.parent)if(!o.visible)vis=0;if(!vis)return;q.updateMatrixWorld(true);q.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry.index||o.material!==T_.St.PR.mat)return;const g=o.geometry,I=g.index.array,mp=new Map(),P=[],J=[];const st=g.drawRange.start||0,c=Math.min(I.length,st+(g.drawRange.count===Infinity?I.length:g.drawRange.count));for(let i=st;i<c;i++){let j=mp.get(I[i]);if(j===undefined){j=P.length/3;mp.set(I[i],j);v.fromBufferAttribute(g.attributes.position,I[i]).applyMatrix4(o.matrixWorld);P.push(v.x,v.y,v.z)}J.push(j)}out.pr.push({n:nm,P:b64(new Float32Array(P)),I:b64(new Uint32Array(J))})})};
- for(const [A,k] of[[V.a,'他'],[V.m,'我']])if(A)for(const s of'LR')if(A.h[s].prop)prop(A.h[s].prop,k+'手上'+s+':'+A.h[s].pn);
+ for(const [A,k] of[[V.a,'他'],[V.m,'我'],[V.k,'工'],...(V.pals||[]).filter(p=>p.g.visible).map((p,i)=>[p,'甲乙'[i]])])if(A)for(const s of'LR')if(A.h[s].prop)prop(A.h[s].prop,k+'手上'+s+':'+A.h[s].pn);
  const own=(T_.G.f&&T_.G.f.own)||[];let en=0;for(const q of [...own,...(V.fly||[]),...(V.dd||[])])if(q.name==='env'&&!q.ghost)prop(q,'飛:env'+(en++));for(const q of own)if(q.name&&!['ribbon','env'].includes(q.name))prop(q,'道具:'+q.name);else if(q.isGroup&&!q.name)for(const c of q.children)if(c.name)prop(c,'道具:'+c.name);
  return out}'''
 SC="p=>{const v=T_.G.V.m.h.L.P.clone().set(...p),q=T_.St.proj(v);return [Math.round(q.x),Math.round(q.y)]}"
@@ -51,7 +51,7 @@ def pairs(S):
     K=list(S); H=lambda k:'手' in k; out=[]
     for i,a in enumerate(K):
         for b in K[i+1:]:
-            if a[0]==b[0] and a[0] in '他我' and '手上' not in a and '手上' not in b:
+            if a[0]==b[0] and a[0] in '他我工甲乙' and '手上' not in a and '手上' not in b:
                 # 同一個人：手／前臂 對 頭、身、另一邊
                 sa,sb=a[-1],b[-1]; ha=a[1:3] in('手L','手R') or a[1:3]=='前臂'; hb=b[1:3] in('手L','手R') or b[1:3]=='前臂'
                 if ha and hb and sa!=sb: out.append((a,b))
@@ -68,7 +68,7 @@ def pairs(S):
             elif a.startswith('道具') or b.startswith('道具'):
                 q=b if a.startswith('道具') else a
                 if '手' in q or '前臂' in q: out.append((a,b))
-            else: out.append((a,b))
+            elif not('腿' in a or '腿' in b): out.append((a,b))
     return out
 LIM={'身':.012,'腿':.02}
 def check(f,lim=.006):

@@ -5,7 +5,7 @@ i=int(sys.argv[1]); step=float(sys.argv[2]); out=sys.argv[3]; mode=sys.argv[4] i
 f=Flow(412,762,save=json.dumps(dict(prog=9,end=1,diff=1,seen=dict(op=1)))); f.g.wait_for_timeout(200)
 f.ev("([i,m])=>{document.querySelector('#title')?.remove();T_.bot=m==='win'?1:0;window.RES=0;T_.playStage(i).then(r=>window.RES=r)}",[i,mode]); f.g.wait_for_timeout(1800); W={}; t=0; T0=time.time()
 WH="()=>{const q=s=>document.querySelector(s);return q('.pst')?'海報':q('#cine')?'開場 '+(q('#cine .ln')?.textContent||''):q('#duel')?'對話':q('.rcpt')?'結算':q('#ls')?'輸了':(T_.G.f?('段'+(T_.G.f.lp??'-')+' '+(T_.G.f.over||'')+' '+(document.querySelector('.ultn')?'絕招':'')):'開始')}"
-while time.time()-T0<560:
+while time.time()-T0<1400:
     f.run(step,1/60); t+=step; w=f.ev(WH)
     if w in('結算','輸了'): break
     if w=='對話' and int(t/step)%12==0: f.ev("()=>document.querySelector('#duel .rep')?.click()")
