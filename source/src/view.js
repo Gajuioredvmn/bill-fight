@@ -1,5 +1,6 @@
 // 對打的畫面：把規則的事件變成演出
 import {T,S,C,PO,LIT,ENV,v3,clamp,mix,ease,chr,set,prop,PR,Bills,proj,camTo,camCut,shake,base,blob,setBlob,evict,free,SURF,TB} from './stage.js';
+import {rq} from './runcyc.js';
 import {Actor,STY,ACT} from './actor.js'; import {Mine} from './mine.js'; import * as FXM from './fx.js'; import * as A from './audio.js'; import {SP} from './fight.js';
 const {burst,part,word,ring,hint,FX}=FXM;const c3=(...a)=>new T.Color(...a);
 export const LIGHT={def:{d:[-.45,.75,.62],k:[1.16,1.05,.90],m:[.86,.72,.70],s:[.44,.33,.50],r:[.35,.95,1.05],h:'#3a1a22',hz:[1.6,4.6,.42,.18],bg:'#1a0e14'},
@@ -7,10 +8,20 @@ export const LIGHT={def:{d:[-.45,.75,.62],k:[1.16,1.05,.90],m:[.86,.72,.70],s:[.
  s4:{k:[1.15,1.06,.93],m:[.84,.74,.74],s:[.34,.38,.54],r:[.30,1.0,1.05],h:'#0f2c3a'},s5:{d:[-.25,.32,.90],k:[1.17,1.04,.88],m:[.82,.64,.64],s:[.38,.26,.40],r:[.60,.72,1.25],h:'#1c0c1c',hz:[1.3,3.6,.55,.22]},
  s6:{k:[1.18,1.02,.84],m:[.88,.66,.66],s:[.46,.26,.46],r:[1.1,.45,.75],h:'#3a1038',hz:[2.2,6.,.45,.1]},s7:{k:[1.10,1.05,.96],m:[.84,.75,.74],s:[.44,.38,.48],r:[.95,.90,.70],h:'#2a2018',hz:[1.4,3.4,.35,.25]},
  s8:{k:[1.17,1.05,.88],m:[.92,.74,.68],s:[.54,.36,.42],r:[1.1,.70,.38],h:'#6a2016',hz:[1.6,4.2,.30,.08]},s9:{k:[1.20,1.02,.78],m:[.78,.64,.68],s:[.32,.28,.48],r:[.45,.75,1.25],h:'#10131f',hz:[1.4,3.8,.50,.25]}};
-const TRAY={s6:.034};const KIDP={s1:[.40,-1.12],s2:[.42,-1.02],s3:[.54,-1.62],s4:[.42,-1.10],s5:[.42,-1.05],s6:[.46,-1.25],s7:[.44,-1.02],s8:[.43,-1.10],s9:[-.42,-1.12]};
+const TRAY={s6:.034};const KIDP={s1:[.41,-1.18],s2:[.42,-1.02],s3:[.54,-1.62],s4:[.42,-1.10],s5:[.42,-1.05],s6:[.46,-1.25],s7:[.44,-1.02],s8:[.43,-1.10],s9:[-.42,-1.12]};
 export function light(n){const l={...LIGHT.def,...(LIGHT[n]||{})};LIT.key.value.set(...l.d).normalize();LIT.keyC.value.setRGB(...l.k);LIT.mid.value.setRGB(...l.m);LIT.shade.value.setRGB(...l.s);LIT.rimC.value.setRGB(...l.r);ENV.haze.value.set(l.h);ENV.hz.value.set(...l.hz);S.bg=l.bg}
 // 腰以下（站起來走的人才看得到）
-const lower=(a,n)=>{const r=a.root;if(!r.userData.lg){r.userData.lg=prop(n);r.add(r.userData.lg)}};
+// 腰以下：裙子一塊，兩隻小腿各一塊（膝蓋可以彎）
+const SPL={};const split=n=>SPL[n]??=(()=>{const g=PR[n],P=g.attributes.position,I=g.index.array,B=[[],[],[]],lg=i=>P.getY(i)<-.405||Math.abs(P.getY(i)+.38)<.002;for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]];B[t.every(lg)?(P.getX(t[0])+P.getX(t[1])+P.getX(t[2])>0?1:2):0].push(...t)}return B.map(ix=>{const q=new T.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(ix);return q})})();
+// 高跟鞋脫了：鞋子換成皮膚的顏色，鞋跟收進腳裡
+let BARE=null;const bareG=n=>BARE??=(()=>{const g=PR[n],P=g.attributes.position.clone(),U=g.attributes.uv.clone();let sk=0;for(let i=0;i<P.count;i++)if(Math.abs(P.getY(i)+.38)<.002){sk=i;break}for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i),x=P.getX(i),c=x>0?.062:-.062,rr=Math.hypot(x-c,z-.012);if(y>-.50||Math.abs(y+.55)<.0015&&Math.abs(rr-.030)<.0015)continue;U.setXY(i,U.getX(sk),U.getY(sk));if(z<.004&&(y<-.575||Math.hypot(x-c,z+.012)<.0115&&Math.abs(y+.545)<.0015))P.setXYZ(i,c,-.55,.03)}return split(n).slice(1).map(q=>{const o=q.clone();o.setAttribute('position',P);o.setAttribute('uv',U);return o})})();
+const KN=[.062,-.372,.012];
+const lower=(a,n)=>{const r=a.root;if(n!=='lgY'){if(!r.userData.lg){r.userData.lg=prop(n);r.add(r.userData.lg)}return}if(!r.userData.lg){
+ const G=new T.Group();G.name=n;const mk=g=>{const o=new T.Group();for(const m of[PR.mat,PR.mat.ink]){const q=new T.Mesh(g,m);q.frustumCulled=false;if(m!==PR.mat)q.renderOrder=-1;o.add(q)}return o};const S3=split(n);G.add(mk(S3[0]));G.userData.sh=[1,2].map(i=>{const x=i===1?KN[0]:-KN[0],p=new T.Group(),o=mk(S3[i]);p.position.set(x,KN[1],KN[2]);o.position.set(-x,-KN[1],-KN[2]);p.add(o);G.add(p);return p});r.userData.lg=G;r.add(G)}
+ a.legs=r.userData.lg.userData.sh;a.lgp=null;a.bare=on=>a.legs.forEach((g,i)=>{const q=on?bareG(n)[i]:split(n)[i+1];for(const m of g.children[0].children)m.geometry=q});a.bare(0)};
+// 腳跟著走：跑步用擺手的相位，其他時候看移動多快
+const legs=(a,dt)=>{if(!a.legs||dt<=0)return;const p=a.pos,o=a.lgp??=p.clone(),dx=p.x-o.x,dz=p.z-o.z;o.copy(p);const v=Math.hypot(dx,dz)/dt,f=Math.sin(a.yaw)*dx+Math.cos(a.yaw)*dz<0?-1:1;let u,am;if(a.runU!=null){u=a.runU;a.lgu=u;am=1}else{a.lgu=(a.lgu||0)+f*Math.min(v,1.6)*dt*1.9;u=a.lgu;am=clamp((v-.05)/.5)*.62}a.lgA=mix(a.lgA||0,am,1-Math.exp(-14*dt));const A=a.lgA;
+ a.legs.forEach((g,i)=>{const w=i?u+.5:u,th=rq(w,9)*A,sh=rq(w,10)*A;g.rotation.x=sh;g.position.y=KN[1]+(1-Math.cos(th))*.10;g.position.z=KN[2]-Math.sin(th)*.075})};
 export class View{
  constructor(){this.ui={bar(){},sub(){},cmd(){}};this.learn={};this.hintMode=1;this.hs=0;this.slow=1;this.cd={};this.pile={B:0,R:0,y:0};this.wv=v3()}
  async open(d,o={}){this.d=d;this.noSun=0;const [st,ch,me,kd]=await Promise.all([set(o.set||d.set),chr(o.chr||d.id),chr(o.me||'me'),o.nokid?null:chr('kid')]);this.close();evict([o.set||d.set,o.chr||d.id,o.me||'me','kid']);light(o.set||d.set);this.set=st;S.sc.add(st.root);this.a=new Actor(ch,o.chr||d.id);this.m=new Mine(me);if((o.chr||d.id)==='yi')lower(this.a,'lgY');if(kd){this.k=new Actor(kd,'kid');const p=KIDP[o.set||d.set]||KIDP.s1;this.k.pos.set(p[0],-.26,p[1]);lower(this.k,'lgK');this.k.tp.copy(this.k.pos);this.k.yaw=this.k.tyaw=p[0]>0?-.32:.32;this.k.h.L.b.visible=this.k.h.R.b.visible=false}
@@ -134,7 +145,7 @@ export class View{
   this.extra(a,f,rdt);
   // 尿遁
   this.toilet(a,f,sp,rdt);
-  this.bB.update(rdt);this.bR.update(rdt);
+  for(const q of[this.a,...(this.pals||[])])if(q?.legs){legs(q,ld);if(ld>0)q.runU=null}this.bB.update(rdt);this.bR.update(rdt);
   // 後製
   const P=PO,z=(k,t,r)=>k.value+=(t-k.value)*(1-Math.exp(-r*rdt));z(P.uFl,0,13);z(P.uPu,0,9);z(P.uHurt,f.bar!==undefined&&f.bar<16&&!f.over?.28+.12*Math.sin(S.t*7):0,3.2);this.ultN=Math.max(0,(this.ultN||0)-rdt);if(this.ultT!==undefined)this.ultT+=rdt;z(P.uSp,(this.ultN>0||f.E.st==='ulted')?.8:0,f.E.st==='ulted'||this.ultN>0?20:6);z(P.uDr,f.fx?.drunk>0?1:f.E.sp==='hug'?.4:0,2.5);this.mono=Math.max(0,(this.mono||0)-rdt);z(P.uMono,this.mono>0?1:0,4);z(P.uSep,f.E.sp==='mem'?1:0,2.6);
   let dk=0;if(f.E.sp==='dark')dk=f.As.some(x=>x.ph==='go')?.30:.78;if(f.fx?.gone>0)dk=.2;z(P.uDk,dk,f.E.sp==='dark'?16:5);P.uC.value.set(.5,.52);C.troll=f.E.sp==='hug'?.20:C.troll===.20?0:C.troll;

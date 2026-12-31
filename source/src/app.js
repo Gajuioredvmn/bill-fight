@@ -1,5 +1,5 @@
-import {boot,frame,G,sv,save,fight,stage,playStage,wall,title,loadStage} from './main.js'; import * as St from './stage.js'; import * as FXM from './fx.js'; import * as A from './audio.js'; import {FOES} from './foes.js'; import {SP} from './fight.js'; import {ending,epilogue} from './ending.js'; import * as ACTM from './acts.js';
-if(window.__shot){const T=window.T_={frame,G,sv,save,fight,playStage,wall,title,loadStage,St,FXM,FOES,A,SP,ending,epilogue,ACTM,stage,bot:0,mkbot(){const f=()=>{};f.r=T.br??.26;f.v=T.bv??1.1;f.e=T.be||0;f.s=T.bs||0;f.h=T.bh||0;return f}};
+import {MICRO as MICRO_} from "./acts.js"; import {boot,frame,G,sv,save,fight,stage,playStage,wall,title,loadStage} from './main.js'; import * as St from './stage.js'; import * as FXM from './fx.js'; import * as A from './audio.js'; import {FOES} from './foes.js'; import {SP} from './fight.js'; import {ending,epilogue} from './ending.js'; import * as ACTM from './acts.js';
+if(window.__shot){const T=window.T_={frame,G,sv,save,fight,playStage,wall,title,loadStage,St,FXM,FOES,A,SP,ending,epilogue,ACTM,MICRO:MICRO_,stage,bot:0,mkbot(){const f=()=>{};f.r=T.br??.26;f.v=T.bv??1.1;f.e=T.be||0;f.s=T.bs||0;f.h=T.bh||0;return f}};
  // 自動玩（測試用）
  let cd=0;T.frame=dt=>{frame(dt);const f=G.f;if(!T.bot||!f||!G.live||G.paused||f.over||f.play)return;cd-=dt;const K={L:'L',R:'R',S:'U',G:'D',E:'D'};if(f.freeze&&cd<=0){const a=f.As[0];f.act(a?K[a.type]||a.side:'U');cd=.25;return}
   // 真人：看到才反應，會抓不準，也會被騙

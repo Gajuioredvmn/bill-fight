@@ -1,5 +1,5 @@
 // 九個人，九種玩法。每一關＝幾段＋一次最後拍板；每一段都可以單獨拿出來用（續攤會混著出）
-import {T,S,C,PO,SURF,v3,clamp,mix,ease,prop,camTo,camCut,shake,proj,render,inTb} from './stage.js'; import {ACT,HURT,SPV,GRIP} from './actor.js'; import * as FXM from './fx.js'; import * as A from './audio.js'; import {BLUE,PINK} from './play.js'; import {spr,ico,money} from './ui.js';
+import {rq} from './runcyc.js'; import {T,S,C,PO,SURF,v3,clamp,mix,ease,prop,camTo,camCut,shake,proj,render,inTb} from './stage.js'; import {ACT,HURT,SPV,GRIP} from './actor.js'; import * as FXM from './fx.js'; import * as A from './audio.js'; import {BLUE,PINK} from './play.js'; import {spr,ico,money} from './ui.js';
 const {burst,part,ring,hint,FX}=FXM; const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],kx=(k,dt)=>1-Math.exp(-k*dt);
 const cam=(p,a,b,f,k=4)=>{p.cam=a?[a,b,f]:null;camTo(a,b,f,k)};
 // 光束
@@ -44,6 +44,13 @@ const SPOT=[[0,-.36],[-.30,-1.0],[-.22,-1.62],[.22,-2.2],[-.14,-2.72],[0,-3.02]]
 const at_=s=>{s=clamp(s,0,5);const i=Math.min(4,s|0),u=s-i;return[mix(SPOT[i][0],SPOT[i+1][0],u),mix(SPOT[i][1],SPOT[i+1][1],u)]};
 // 用人物自己的方向放手（站著、轉身時用）
 const loc=(a,s,P,F,N,pose,pole,k=14)=>{const h=a.h[s],g=h.sg,c=Math.cos(a.yaw),n=Math.sin(a.yaw),R=(v,x,y,z,o)=>v.set(x*c+z*n+(o?a.pos.x:0),y+(o?a.pos.y:0),-x*n+z*c+(o?a.pos.z:0));R(h.tP,P[0]*g,P[1],P[2],1);R(h.tF,F[0]*g,F[1],F[2]);h.tF.normalize();R(h.tN,N[0]*g,N[1],N[2]);h.tN.normalize();h.pose=pose;R(h.tpo,(pole?pole[0]:.6)*g,pole?pole[1]:-.4,pole?pole[2]:-.5);h.k=k;h.lc=1};
+// 跑步：真人步態（CMU 02_03）。每格＝手、肘相對肩膀（手臂長＝1）、胸口扭、歪、身體上下；左右差半圈
+const runA=(A_,u,o={})=>{const S_=o.sh||[.144,.362,.088],al=o.al||.41,L1=al*.518,L2=al*.482,w=o.wide??.078,yw=rq(u,6);for(const q of['L','R']){const v=q==='L'?u:u+.5,sz=-S_[0]*Math.sin(yw)*(q==='L'?1:-1),X=k=>rq(v,k)*al,fr=clamp((X(2)+.02)/.13),bk=1-fr;
+  // 手相對肩膀；太直就拉近一點，手肘才彎得像在跑
+  let h=[X(0)+w+.014*bk-.006*fr,X(1)+.02,X(2)+fr*.085];const d=Math.hypot(...h),m=clamp(d,.262,.312)/d;h=h.map(x=>x*m);
+  // 手肘：往後、往外；照兩段骨頭長度算出位置，手才會跟前臂同一直線
+  const D=Math.hypot(...h),n=h.map(x=>x/D);let e=[X(3)+.10+.09*fr,X(4),X(5)-.04];const g=e[0]*n[0]+e[1]*n[1]+e[2]*n[2];e=e.map((x,i)=>x-g*n[i]);const el=Math.hypot(...e)||1,ca=clamp((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1),sa=Math.sqrt(1-ca*ca),E=n.map((x,i)=>L1*(ca*x+sa*e[i]/el));
+  loc(A_,q,[S_[0]+h[0],S_[1]+h[1],S_[2]+sz+h[2]],[h[0]-E[0],h[1]-E[1],h[2]-E[2]],[-1,-.12,.05],'fist',e.map(x=>x/el),70)}A_.tl.set(.20,yw,rq(u,7));A_.th.set(-.06,-yw*.8,-rq(u,7)*.7);A_.runU=u;return rq(u,8)};
 const hang=(a,s)=>loc(a,s,[.225,.10,.03],[.08,-1,.12],[-1,-.05,.05],'relax');
 const FREEZE=[a=>{for(const s of['L','R'])loc(a,s,[.25,.78,.02],[-.05,1,.0],[-.2,0,1],'open',[1,0,-.2]);a.th.set(-.18,0,.06);a.face('kiss',.6);a.tl.set(-.06,0,.10)},
  a=>{hang(a,'R');loc(a,'L',[.185,.35,.31],[-.22,.95,.05],[-.4,0,-.9],'point',[1,-.6,.1]);a.tl.set(.30,0,0);a.th.set(.05,0,.14);a.face('think',.9)},
@@ -79,14 +86,14 @@ export async function sneak(p,o={}){const V=p.V,a=V.a,m=V.m,ez=p.ez*(o.ez||1),NB
  });p.cnt+=NB*val;if(sis){sis.show(false);sis.over=null;sis.tp.set(-.34,-1.05,-.56);sis.pos.copy(sis.tp);V.dec=null}PO.uDk.value=0;p.clean();a.pk=6;a.tp.set(0,a.st.y,-.34);a.tyaw=0}
 const part_=(p,t,x,y,s,c={c:'#ffb0a0',c2:'#ff5a3a',o:'#3a0408'})=>FXM.word(t,{x,y},{s,life:.42,vy:-20,...c});
 // 最後衝刺：她用跑的，你用塞的
-export async function race(p,o={}){const V=p.V,a=V.a,ez=p.ez;for(let tr=0;;tr++){let s=o.s||1.2,n=0,fin=0;const N=o.n||9,T_=(o.t||3.6)*ez*(1+tr*.25);cam(p,v3(0,.50,.80),v3(0,.10,-1.1),50,8);p.act(A_=>{const [x,z]=at_(s),w=Math.sin(p.time*17);A_.pk=40;A_.tp.set(x,-.155+Math.abs(w)*.03,z);A_.tyaw=Math.PI;for(const q of['L','R'])loc(A_,q,[.325,.31,.075+(q==='L'?1:-1)*w*.13],[.02,.25,1],[-1,0,0],'fist',[1,-.45,-.35],30);A_.tl.set(.24,0,w*.08)});p.his('w3',{force:1});A.s('ultfoe',{v:.7});p.word('用跑的！',{s:54,life:1});
+export async function race(p,o={}){const V=p.V,a=V.a,ez=p.ez;a.bare?.(1);for(let tr=0;;tr++){let s=o.s||1.2,n=0,fin=0;const N=o.n||9,T_=(o.t||3.6)*ez*(1+tr*.25);cam(p,v3(0,.50,.80),v3(0,.10,-1.1),50,8);p.act(A_=>{const [x,z]=at_(s),b=runA(A_,p.time/.56);A_.pk=40;A_.hk=16;A_.tp.set(x,-.165+b*.55,z);A_.tyaw=Math.PI});p.his('w3',{force:1});A.s('ultfoe',{v:.7});p.word('用跑的！',{s:54,life:1});
   const H=()=>p.goal(`<span class="cnt"><b>${money(Math.min(4650,4650-(N-n)*50))}</b>／4,650 元</span>`);H();p.inp={swipe(k){if(k!=='U'||fin)return;n++;V.m.pay(n%2?'R':'L',()=>{V.addBill('B');A.s('pay',{v:.9,r:1+n*.05});const z=p.scr(V.trayP());burst(z,{s:.4,spark:2});shake(.2)});H();if(n>=N)fin=1}};p.boost=()=>{n+=3};let bt=0;
-  const win=await p.until(d=>{s+=d*(5-(o.s||1.2))/T_;hint({k:'U',x:S.w/2,y:S.h*.64,p:1,s:1.1});if(p.bot){bt-=d;if(bt<0){bt=(p.bot.v||1)>.8?.22:.34;p.inp.swipe('U')}}if(fin||n>=N)return 1;if(s>=5)return 2});p.inp=null;
+  const win=await p.until(d=>{s+=d*(5-(o.s||1.2))/T_;hint({k:'U',x:S.w/2,y:S.h*.64,p:1,s:1.1});if(p.bot){bt-=d;if(bt<0){bt=(p.bot.v||1)>.8?.22:.34;p.inp.swipe('U')}}if(fin||n>=N)return 1;if(s>=5)return 2});p.inp=null;a.hk=7;
   if(win===1){p.good(8,true);A.s('slam',{});shake(.7);p.word('數完了！',{s:60});p.act(A_=>{const [x,z]=at_(s);A_.tp.set(x,-.155,z);A_.tyaw=.3;for(const q of['L','R'])loc(A_,q,[.24,.52,.16],[.15,.95,.2],[-.1,-.2,1],'open');A_.face('shock')});await p.wait(1.0);p.clean();a.pk=5;a.pos.set(-.5,a.st.y,-.8);a.tp.set(0,a.st.y,-.34);a.tyaw=0;return}
   A.s('cash',{});p.word('被她跑到了',{s:46,...BLUE,life:1.2});p.his('ok',{force:1});p.bad(20);await p.wait(1.5)}}
 export const yi=async p=>{await p.sig();p.cnt=[0,15,30][p.o.from||0];if(p.at(0)){p.kid('m3',{force:1});await p.card('低頭數錢，抬頭抓人','按住：低頭數錢。放開：抬頭看她。<br>聽到「叩叩叩」就抬頭，抓她個正著。','hold');
  p.lamp(0);await sneak(p,{n:3});await p.talk(1)}if(p.at(1)){p.lamp(1);p.V.say('pal','p1',{ch:'pal',force:1});await p.card('姊妹來了','紅色「叩」是阿姨，藍色「咚」是她姊妹。','hold');await sneak(p,{n:3,mode:'sis'})}
- p.lamp(2);A.s('zip',{});await p.ultc('高跟鞋脫了，沒有聲音了。<br>看茶杯，茶在晃，就是她在走。','hold');await sneak(p,{n:3,mode:'bare'});await race(p);await p.ulte();p.lamp(3);p.V.a.noemo=1;cam(p,v3(0,.46,.66),v3(0,.28,-.28),46,4);p.act(A_=>{A_.rest('L');A_.rest('R');A_.put('L',null);A_.put('R',null);A_.face('soft',1)});const q=p.his('w4',{force:1});await p.wait(Math.max(2.2,q+.4));await p.finish({act:A_=>{A_.rest('L');A_.rest('R');A_.face('soft');A_.th.set(.04,0,.06)}})};
+ p.lamp(2);A.s('zip',{});p.V.a.bare?.(1);await p.ultc('高跟鞋脫了，沒有聲音了。<br>看茶杯，茶在晃，就是她在走。','hold');await sneak(p,{n:3,mode:'bare'});await race(p);await p.ulte();p.lamp(3);p.V.a.noemo=1;cam(p,v3(0,.46,.66),v3(0,.28,-.28),46,4);p.act(A_=>{A_.rest('L');A_.rest('R');A_.put('L',null);A_.put('R',null);A_.face('soft',1)});const q=p.his('w4',{force:1});await p.wait(Math.max(2.2,q+.4));await p.finish({act:A_=>{A_.rest('L');A_.rest('R');A_.face('soft');A_.th.set(.04,0,.06)}})};
 // ───────── 舅舅：紅包推來推去 ─────────
 // 一個紅包來回打；k：C 中間往上推、L R 往那一邊推
 // 框＝紅包會落在哪裡；外框縮到一樣大＝剛好的時間。方向對了，早一點滑也算（只是不算剛好）

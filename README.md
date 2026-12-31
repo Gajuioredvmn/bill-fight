@@ -48,4 +48,4 @@ npm run build
 - 人物底模：[MakeHuman](http://www.makehumancommunity.org/)（CC0）
 - 字型：Reggae One、Noto Sans TC、霞鶩文楷 TC（SIL Open Font License 1.1），只留遊戲用到的字
 - 配音：VoxCPM2 合成
-- 工讀生的站姿動作：[CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/)，真人動作捕捉
+- 工讀生的站姿、阿姨的跑步：[CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/)，真人動作捕捉
